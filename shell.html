@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-type="software"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="page-type" content="software"><meta name="site-kind" content="software">
+<title>Wave-driven piston pump · Project 32</title>
+<meta name="description" content="Explore the assembly and physics of a wave-driven piston pump in an interactive 3D laboratory.">
+<style>/*CSS*/</style></head>
+<body>
+<a href="#panel" class="skip">Skip to controls</a>
+<header>
+<div class="identity"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><g stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="3.2"><path d="M3 14C12 14 10 6 20 9S27 18 37 11"/><path d="M3 22C12 22 10 14 20 17S27 26 37 19"/><path d="M3 30C12 30 10 22 20 25S27 34 37 27"/></g></svg>
+<div><div class="kicker">PROJECT 32 <em>/</em> PHYSICS</div><h1>Wave-driven piston pump</h1></div></div>
+<nav aria-label="Laboratory mode" id="modes"></nav>
+<div class="actions"><button data-ico="BookOpen" id="help" title="Model notes" aria-label="Model notes"></button><button id="full" data-ico="Maximize" title="Fullscreen" aria-label="Fullscreen"></button></div>
+</header>
+<main>
+<section id="work" aria-label="3D workbench">
+<div id="stage">
+<canvas id="model" tabindex="0" aria-label="Wave-driven pump in 3D. Drag to orbit, scroll to zoom. Use arrow keys to rotate."></canvas>
+<svg id="overlay" aria-hidden="true"></svg>
+<div id="pins"></div>
+<div class="tools"><label for="view" class="controlname">View</label><select id="view" aria-label="Camera angle"><option value="default">Perspective</option><option value="front">Front view</option><option value="top">Top view</option><option value="side">Side view</option><option value="pump">Pump detail</option><option value="custom" disabled>Custom view</option></select>
+<button id="labels" data-ico="Tags" title="Toggle annotations" aria-label="Toggle annotations" aria-pressed="true"></button>
+<button id="theme" data-ico="Sun" aria-label="Switch to light CAD view" title="Switch to light CAD view"></button></div>
+<div class="zoom"><button id="in" data-ico="Plus" title="Zoom in" aria-label="Zoom in"></button><button id="out" data-ico="Minus" title="Zoom out" aria-label="Zoom out"></button><button id="home" data-ico="Scan" title="Fit model" aria-label="Fit model"></button></div>
+<svg id="axis" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"></svg>
+<div id="hint">Drag to orbit <i></i> Scroll to zoom</div>
+<div id="marker"><b></b><span id="stroke">Suction</span></div>
+</div>
+<div id="transport">
+<button id="play" aria-label="Play simulation" title="Play simulation"></button>
+<button id="zero" data-ico="RotateCcw" aria-label="Restart run" title="Restart run"></button>
+<div class="track"><div><label id="timelabel" for="progress"></label><span id="time"></span></div><input type="range" min="0" max="1000" value="0" id="progress" aria-label="Cycle position"></div>
+<div id="clockSet"><label for="rate" class="controlname">Speed</label><select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
+<div id="metrics"></div>
+</section>
+<aside id="panel" tabindex="-1" aria-label="Mode controls"></aside>
+</main>
+<dialog id="notes"><div class="spread"><h2>Model notes</h2><button aria-label="Close notes" data-ico="X" id="dismiss"></button></div>
+<h3>How to use this lab</h3>
+<p>Choose a mode or use keys 1–5. Drag to orbit, pinch or scroll to zoom, and use the camera menu to frame the pump. Space plays or pauses. Drag the timeline to inspect any point in a stroke.</p>
+<h3>What the model assumes</h3>
+<p>The hand paddle represents the energy input. We prescribe a sinusoidal wave with crest-to-trough height H and period T. The guided float follows it exactly, so the piston travels H per stroke. The wave surface is illustrative. The model assumes sufficient buoyancy and return weight to complete each stroke.</p>
+<p>The primed, single-acting pump has ideal one-way valves. Only the downstroke delivers water. Volumetric efficiency scales delivered volume. The model ignores valve cracking pressure, inertia, friction, changes in source level and pipe losses.</p>
+<h3>Units and interpretation</h3>
+<p>Calculations use SI units with fresh water at 1,000 kg/m³ and gravity at 9.81 m/s². The fixed outlet sits 138.2 mm above the mean surface. Pressure and force are the minimum static lift requirements, not absolute chamber readings. The 500 mL collection limit pauses the run.</p>
+<p>Dimensions are illustrative. Analysis predictions come from these equations. Only values you enter as measurements represent experiments. All trials stay in this tab until you close or reload it. Export the CSV to keep them.</p>
+<h3>Reference</h3><p>Project 32 · NST–SVYASA · Energy mechanisms. <a href="https://www.fao.org/4/ah810e/AH810E00.htm" target="_blank" rel="noopener">FAO, Water Lifting Devices</a> covers reciprocating pumps. The float linkage is a proposed design.</p></dialog>
+<div hidden id="unsupported" style="position:fixed;inset:0;padding:10vw;background:#112231;z-index:100"><h2>Enable WebGL 2 to view the pump</h2><p>Open this file in a recent browser with hardware acceleration enabled.</p></div><div id="notice" role="status"></div>
+<script>/*THREE*/</script>
+<script>if(!document.createElement('canvas').getContext('webgl2')){document.getElementById('unsupported').hidden=false;}
+/*APP*/</script></body></html>

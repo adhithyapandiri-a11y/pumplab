@@ -1,0 +1,12 @@
+node_modules/
+.vercel/
+.taste-skill/
+.DS_Store
+.env*
+assets/
+dist/
+index.html
+REVIEW.md
+qa.sh
+preview.sh
+export-test.sh
