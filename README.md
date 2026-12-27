@@ -6,12 +6,14 @@ Run `npm ci` and `npm run build`, then open `index.html` in a WebGL 2 browser. I
 - Choose a mode or press 1–5. Space toggles playback when a button or input does not have focus.
 - Orbit with drag, zoom with scroll or pinch, and reset the view with the frame icon. The sun toggles the light CAD view. The book opens the assumptions.
 - Assembly and Exploded view let you select, focus and isolate nine groups. Exploded view suppresses water and uses the playback bar for separation.
-- Simulation lets you edit height, period, bore and volumetric efficiency. Changing a value resets the run. The system pauses at the 500 mL limit.
-- Physics shows forces schematically and calculates the minimum lift load.
-- Analysis lets you inspect displacement, velocity, delivered volume during a cycle and outlet flow. Click a graph to move the model to that phase. Export cycle samples or add measured volumes and export your trials. Trials are held in memory only. A new run does not delete them.
+- Simulation lets you edit wave height, period, moving mass, bore, lift, friction and volumetric efficiency, or load one of six experiments. Changing a value resets the run. The system pauses at the 500 mL limit.
+- Physics shows the live size of each force, Newton's second law for both strokes, the piston load and the energy per wave.
+- Analysis lets you inspect displacement, velocity, delivered volume during a cycle and outlet flow, and plot mean flow against any setting. Click a graph to move the model to that phase. Export cycle samples or add measured volumes and export your trials. Trials are held in memory only. A new run does not delete them.
 
 ## Model
-A point follower prescribes the vertical travel. With amplitude A, angular frequency ω and piston area S, use x = −A cos(ωt), v = Aω sin(ωt) and Q = ηᵥ S max(0, −v). Volume per cycle is 2AηᵥS. Power is based on the mean delivery rate and static head. The curves are generated analytically. The model does not solve free-surface fluid dynamics, dynamic pressure or whether return force overcomes seal friction. The 3D assembly is illustrative, not a fabrication drawing. See Model notes in the app.
+The wave prescribes only the water level at the float. The float's motion is solved from its forces: buoyancy, weight mg, water load ρgHS on delivery, friction, water drag, hose and valve losses, and the inertia of the float and the moving water. On delivery, mg − Fb − ρgHS − f − (losses and drag) = ma. `integrate` in `equations.js` steps this for several waves and keeps one settled cycle, which `solve` interpolates. Flow is Q = ηᵥ S max(0, −v).
+
+`npm test` checks conservation of volume and energy, valve timing, the flow integral and agreement with a separate Python model of the same pump. Friction, drag, added mass and efficiency are estimates. The model does not solve free-surface fluid dynamics. The 3D assembly is illustrative, not a fabrication drawing. See Model notes in the app.
 
 ## Source
 - Edit `model.js` for geometry and `equations.js` for the numerical relationships.

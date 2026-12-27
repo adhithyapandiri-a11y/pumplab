@@ -9,9 +9,9 @@ const pup=require('puppeteer-core'),url=require('url'),path=require('path'),asse
  await page.click('[data-mode="1"]');await wait(2450);
  await page.screenshot({path:'/tmp/lab-exfinal.jpg',quality:90});
  await page.click('[data-mode="2"]');await page.click('#play');await page.click('#zero');await page.select('#rate','2');await page.click('#play');
- await wait(1200);assert.notEqual(await page.$eval('#time',e=>e.textContent),'0.00 / 4.0 s');
+ await wait(1200);assert.notEqual(await page.$eval('#time',e=>e.textContent),'0.00 / 1.1 s');
  await page.click('#play');
- for (const [v,inv,outv] of [[250,'Open','Closed'],[500,'Closed','Closed'],[750,'Closed','Open']]){
+ for (const [v,inv,outv] of [[350,'Open','Closed'],[608,'Closed','Closed'],[850,'Closed','Open']]){
  await page.$eval('#progress',(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))},v);
  await wait(300);assert.equal(await page.$eval('#ivalve',e=>e.textContent),inv);assert.equal(await page.$eval('#ovalve',e=>e.textContent),outv);
  }

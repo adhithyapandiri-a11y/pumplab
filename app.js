@@ -1,14 +1,14 @@
 // The diagram, numerical model and plot cursor share a single phase.
-const defaults={height:36,period:4,bore:32.4,eff:90},settings={...defaults};
+const defaults={height:50,period:1.1,bore:32.4,eff:80,mass:350,friction:.5,lift:140},settings={...defaults};
 const modes=['Assembly','Exploded view','Simulation','Physics','Analysis'],mi=['Box','Layers','Activity','Axis3d','ChartLine'];
 const parts=[
  ['Tank & base','Container','A clear tank holds the water. A rigid base keeps the barrel fixed while the float moves.',[0,0,0],[-27,3,12],[-10,15,0,19,19,80]],
- ['Wave paddle','Waves','Rock the hinged paddle by hand to generate waves. The model prescribes wave height and period.',[-14,15,0],[-35.5,36,0],[-34,21,0,32,14,65]],
- ['Float & plunger','MoveVertical','The buoyant disc lifts the plunger. Its weight drives the return stroke as the wave falls.',[0,22,0],[-2,19,7],[-2,18,3,18,9,66]],
+ ['Wave paddle','Waves','Rock the hinged paddle by hand to generate waves. You set the wave height and period.',[-14,15,0],[-35.5,36,0],[-34,21,0,32,14,65]],
+ ['Float & plunger','MoveVertical','The buoyant disc lifts the plunger. Its weight, not buoyancy, pushes the water out as the wave falls.',[0,22,0],[-2,19,7],[-2,18,3,18,9,66]],
  ['Pump barrel','Syringe','The stationary barrel encloses the variable water volume below the piston seal.',[0,9,19],[-2,9,4.6],[-2,9,3,14,5,33]],
  ['Inlet valve','MoveRight','The inlet opens on the upstroke. It closes on the return stroke to prevent flow back into the tank.',[-13,6,24],[-12.2,4.86,3],[-12,6,3,15,8,30]],
  ['Outlet valve','MoveRight','This check valve opens during delivery. It holds the water column in the tube during suction.',[13,6,24],[8.2,4.86,3],[8,6,3,12,10,30]],
- ['Delivery tube','Unplug','The primed tube carries water to a spout 138.2 mm above the mean water surface.',[10,13,-9],[23,34.7,3],[23,18,3,17,12,77]],
+ ['Delivery tube','Unplug','The primed tube carries water up to the cup. The lift is measured from calm water to its outlet.',[10,13,-9],[23,34.7,3],[23,18,3,17,12,77]],
  ['Measuring cup','GlassWater','The graduated cup collects delivered water. The simulation pauses at 500 mL.',[20,0,0],[34,25,6],[34,24,3,20,15,45]],
  ['Guide bridge','Wrench','The guide constrains the shaft to vertical motion and reduces sideways loads on the plunger.',[0,35,-13],[-2,29,3],[-2,29,0,40,23,48]]
 ];
@@ -23,7 +23,7 @@ let mode=0,cycles=.72,playing=false,labels=true,lightMode=false,selected=-1,solo
 const trials=[];
 let chartKind='x';
 function spec(i){return [
- ['Tank length','660 mm'],['Paddle width','228 mm'],['Float diameter','136 mm'],['Piston diameter',settings.bore+' mm'],['Check ball diameter','17.8 mm'],['Check ball diameter','17.8 mm'],['Static lift','138.2 mm'],['Collection limit','500 mL'],['Bridge span','272 mm']
+ ['Tank length','660 mm'],['Paddle width','228 mm'],['Moving mass',settings.mass+' g'],['Piston diameter',settings.bore+' mm'],['Check ball diameter','17.8 mm'],['Check ball diameter','17.8 mm'],['Lift',settings.lift+' mm'],['Collection limit','500 mL'],['Bridge span','272 mm']
  ][i]}
 const on=(id,fn)=>$(id).onclick=fn;
 const status=msg=>{put('notice',msg);clearTimeout(noticeId);noticeId=setTimeout(()=>put('notice',''),2900)};
@@ -72,6 +72,7 @@ function fit(fast=false){
  else{
    if(mode===1){g[1]=32;g[3]=key==='default'?-19:g[3];g[5]*=1.52}
    g[5]*=framing();
+   const tall=Math.max(0,(settings.lift-138.2)/10);g[1]+=tall*.3;g[5]*=1+tall*.012;
    if(height<420)g[5]*=1.08;
  }
  goal=g;camAnim=true;
@@ -116,7 +117,7 @@ canvas.onpointerup=e=>{
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null};
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(Math.max(-.25,Math.min(.25,e.deltaY*.0013))))};
 canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();manual();cam[3]+=e.key==='ArrowRight'?8:e.key==='ArrowLeft'?-8:0;cam[4]=Math.max(1,Math.min(89,cam[4]+(e.key==='ArrowUp'?6:e.key==='ArrowDown'?-6:0)))}};
-function position(i){const pt=V(...parts[i][4]);if(i===2)pt.y=float.position.y;if(i===1)pt.copy(paddle.localToWorld(V(0,8,0)));else pt.add(groups[i].position);return pt}
+function position(i){const pt=V(...parts[i][4]);if(i===2)pt.y=float.position.y;if(i===1)pt.copy(paddle.localToWorld(V(0,8,0)));else pt.add(groups[i].position);if(i===6||i===7)pt.y+=rise;return pt}
 function screen(pt){const p=pt.clone().project(camera);return [Math.round((p.x+1)*width/2),Math.round((1-p.y)*height/2),p.z]}
 function pins(){
  $('pins').innerHTML=parts.map((p,i)=>'<button data-pin="'+i+'"><b>'+number(i)+'</b>'+p[0]+'</button>').join('');
@@ -153,8 +154,9 @@ function overlay(m){
  const [x,y]=screen(position(2)),[bx,by]=screen(position(3));
  const vec=(cx,cy,dy,col,t)=>{const end=cy+dy,s=dy>0?1:-1;return line(cx,cy,cx,end,col,2.8)+'<path d="M'+(cx-6)+' '+(end-9*s)+' L'+cx+' '+end+' L'+(cx+6)+' '+(end-9*s)+'" fill="none" stroke="'+col+'" stroke-width="3"/>'+tag(cx,end+(s>0?19:-9),t,col)};
  const d=Math.min(104,width*.235);
- html+=vec(x-d,y,-Math.min(height*.14,72),color,'Buoyancy')+vec(x+d,y,Math.min(height*.14,72),hot,'Weight');
- if(m.down)html+=vec(bx,by,-43,hot,'Lift load');
+ const size=f=>Math.max(10,Math.min(height*.2,Math.abs(f)*height*.028)),name=(n,f)=>n+' '+Math.abs(f).toFixed(1)+' N';
+ if(m.buoyancy>.05)html+=vec(x-d,y,-size(m.buoyancy),color,name('Buoyancy',m.buoyancy));html+=vec(x+d,y,size(m.weight),hot,name('Weight',m.weight));
+ if(m.water>.05)html+=vec(bx+d*.62,by+8,-size(m.water),color,name('Water push',m.water));
  for(let i of [4,5]){let [u,v]=screen(position(i)),open=i===4?m.up:m.down;html+=tag(u,v+32,(i===4?'Inlet ':'Outlet ')+(open?'open':'closed'),open?color:text)}
  }
  $('overlay').innerHTML=html;
@@ -180,8 +182,17 @@ function details(){
  on('clear',()=>choose(selected));
 }
 const inputs=[
- ['height','Wave height',6,36,1,'mm'],['period','Wave period',1.5,8,.1,'s'],['bore','Piston diameter',16,36,.2,'mm'],['eff','Volumetric efficiency',50,100,1,'%']
+ ['height','Wave height',5,50,1,'mm'],['period','Wave period',.7,6,.1,'s'],['mass','Moving mass (float and piston)',50,600,10,'g'],['bore','Piston diameter',16,45,.2,'mm'],['lift','Lift height',120,250,5,'mm'],['friction','Friction',0,2,.1,'N'],['eff','Volumetric efficiency',50,100,1,'%']
 ];
+const experiments=[
+ ['Normal pump',{},'Our design. The float rises and falls, and water reaches the cup on every wave.'],
+ ['Faster waves',{period:.8},'About 37% more waves, but only about 6% more water. Each stroke is shorter because the float has less time to move.'],
+ ['Tiny waves',{height:12},'The float cannot build enough force to beat the load and friction, so nothing is pumped.'],
+ ['Float too light',{mass:100},'Buoyancy lifts it easily, but weight pushes the water up. This float has too little.'],
+ ['Cup too high',{lift:250},'More height means more pressure (ρgH) on the piston, so the stroke is shorter.'],
+ ['Bigger piston',{bore:45},'Almost twice the area means almost twice the load (ρgHS). The flow falls by about half.']
+];
+let experiment=0;
 const head=(title,desc)=>'<div class="head"><h2>'+title+'</h2><p>'+desc+'</p></div>';
 const read=(name,id)=>'<div class="spread read"><span>'+name+'</span><b id="'+id+'"></b></div>';
 const section=(name,content)=>'<div class="block"><h3>'+name+'</h3>'+content+'</div>';
@@ -193,32 +204,39 @@ function buildPanel(){
  h=head(mode?'Exploded view':'Assembly',mode?'Separate the nine subassemblies along their guide lines.':'Inspect the nine parts of the wave-driven pump.')+
  '<div class="items">'+order.map(i=>'<button data-part="'+i+'" class="row"><span>'+number(i)+'</span>'+icon(parts[i][1],17)+parts[i][0]+icon('ChevronRight',14)+'</button>').join('')+'</div><div class="detail" id="detail"></div>';
  }else if(mode===2){
- h=head('Simulation','Set the wave input and pump geometry. Changes start a new run.')+
+ h=head('Simulation','Change a value and the forces are solved again. Changes start a new run.')+
+ '<div class="block result"><strong id="lpm"></strong><small>litres per minute</small><p id="verdict" role="status"></p></div>'+
+ '<div class="block"><h3>Experiments</h3><div class="tries">'+experiments.map((e,i)=>'<button class="secondary" data-try="'+i+'">'+e[0]+'</button>').join('')+'</div></div>'+
  '<div class="block"><div class="spread"><h3>Parameters</h3><button class="ghost" id="defaults">Reset values</button></div>'+
  inputs.map(([key,name,min,max,step,unit])=>'<label class="param"><span class="spread">'+name+'<output id="'+key+'Out">'+settings[key]+' '+unit+'</output></span><input id="'+key+'" aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+settings[key]+'"></label>').join('')+'</div>'+
  section('Valve states',read('Inlet valve','ivalve')+read('Outlet valve','ovalve')+read('Instantaneous flow','currentFlow'))+
  section('Collection run',read('Completed cycles','completed')+read('Collected volume','waterTotal')+'<p class="labnote">The cup holds 500 mL. Restart to empty it and reset the clock.</p><button id="empty" class="wide secondary">'+icon('RotateCcw',16)+'Restart run</button>')
  }else if(mode===3){
- h=head('Physics','The float follows a prescribed sinusoidal wave. Arrows indicate directions, not magnitudes.')+
+ h=head('Physics','The float moves only as its forces allow. Arrow lengths show the size of each force.')+
  section('Current stroke','<p id="strokeText"></p>')+
- '<div class="block"><h3>Kinematics</h3>'+eq('Vertical displacement','x = −A cos(ωt)','xp','A is half the wave height. Positive displacement is upward.')+eq('Piston velocity','v = Aω sin(ωt)','vp','Angular frequency ω = 2π / T.')+eq('Outlet flow','Q = ηᵥ S max(0, −v)','qp','S is piston area. Only downward motion produces outlet flow.')+'</div>'+
- '<div class="block"><h3>Static lift requirement</h3>'+eq('Pressure difference','Δp = ρgH','dp','H is the 138.2 mm lift above the mean water level.')+eq('Hydraulic force','F = Δp S','force','Minimum piston load on delivery, excluding friction and acceleration.')+eq('Buoyancy','Fᵦ = ρgVₛ','fb','Vₛ is the submerged float volume. The required stroke is assumed, not solved from forces.')+'</div>'
+ '<div class="block"><h3>Forces now</h3>'+[['Buoyancy','up'],['Weight','down'],['Water on piston',''],['Friction','']].map(([n],i)=>'<div class="force"><div class="spread read"><span>'+n+'</span><b id="f'+i+'"></b></div><i><u id="b'+i+'"></u></i></div>').join('')+read('Sum of these forces','fnet')+'<p class="labnote">The remaining force speeds up the float and the water, and overcomes water drag on the float.</p></div>'+
+ '<div class="block"><h3>Newton’s second law</h3>'+eq('Delivery: float falling','mg − F<sub>b</sub> − ρgHS − f = ma','need','To pump steadily, weight must beat ρgHS + f, shown here.')+eq('Suction: float rising','F<sub>b</sub> − mg − f = ma','fbmax','Buoyancy only lifts the float and refills the cylinder. This is its largest possible value.')+'</div>'+
+ '<div class="block"><h3>Load on the piston</h3>'+eq('Pressure difference','Δp = ρgH','dp','H is the lift from calm water to the outlet.')+eq('Water load','F = ρgHS','force','S is piston area. A wider piston or a higher cup needs more force.')+'</div>'+
+ '<div class="block"><h3>Motion</h3>'+eq('Piston displacement','x','xp','Measured from rest. It lags the wave and moves less than it.')+eq('Piston velocity','v = dx/dt','vp','Solved step by step from the net force.')+eq('Outlet flow','Q = ηᵥ S max(0, −v)','qp','Only downward motion produces outlet flow.')+'</div>'+
+ '<div class="block"><h3>Energy per wave</h3>'+read('Work done lifting water','liftWork')+read('Lost to friction','lost')+read('Check: ρgHV','check')+'</div>'
  }else{
- h=head('Analysis','Idealized response over one wave period. Select a point on either graph to inspect it.')+
+ h=head('Analysis','Solved motion over one wave period. Select a point on either graph to inspect it.')+
  '<div class="block"><div class="spread"><select id="kind" aria-label="Graph variable"><option value="x">Displacement</option><option value="v">Velocity</option><option value="vol">Volume delivered</option></select><output id="xChart"></output></div><svg class="chart" id="cx" viewBox="0 0 320 130" role="img" aria-label="Displacement in millimetres over one wave period"></svg><div class="spread"><h3>Outlet flow</h3><output id="qChart"></output></div><svg class="chart" id="cq" viewBox="0 0 320 130" role="img" aria-label="Outlet flow in millilitres per second over one wave period"></svg></div>'+
- section('Predicted performance',read('Swept volume','sv')+read('Delivered per cycle','dv')+read('Mean flow rate','mf')+read('Hydraulic power','hp')+'<button id="export" class="secondary wide">'+icon('Download',16)+'Export cycle CSV</button>')+
+ '<div class="block"><div class="spread"><h3>What changes the flow?</h3><select id="study" aria-label="Setting to compare">'+inputs.map(q=>'<option value="'+q[0]+'">'+q[1].replace(/ \(.*/,'')+'</option>').join('')+'</select></div><svg class="chart" id="cs" viewBox="0 0 320 130" role="img" aria-label="Litres per minute against the chosen setting"></svg><p class="labnote">Litres per minute, with every other setting unchanged. The dot is the current design.</p></div>'+
+ section('Predicted performance',read('Piston stroke','st')+read('Swept volume','sv')+read('Delivered per cycle','dv')+read('Mean flow rate','mf')+read('Hydraulic power','hp')+'<button id="export" class="secondary wide">'+icon('Download',16)+'Export cycle CSV</button>')+
  section('Compare a bench trial','<p>Enter water collected over complete cycles using the current settings.</p><form id="trial"><div class="fields"><label>Volume (mL)<input required type="number" min="0" max="100000" step="any" id="vol" placeholder="Measured"></label><label>Cycles<input required id="count" type="number" min="1" max="10000" value="5"></label></div><button class="primary wide">Add observation</button></form><div id="trials"></div><p class="labnote">Trials stay in this tab only. Export them before reloading.</p>')
  }
  panel.innerHTML=h;panel.scrollTop=0;
  if(mode<2){document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>choose(+b.dataset.part));details()}
  if(mode===2){
  inputs.forEach(([key,name,min,max,step,unit])=>{
- const r=$(key);rangeFill(r);r.oninput=()=>{settings[key]=Number(r.value);rangeFill(r);put(key+'Out',settings[key]+' '+unit);restart()}
+ const r=$(key);rangeFill(r);r.oninput=()=>{settings[key]=Number(r.value);rangeFill(r);put(key+'Out',settings[key]+' '+unit);experiment=-1;showResult();restart()}
  });
- on('defaults',()=>{Object.assign(settings,defaults);buildPanel();restart()});on('empty',restart);
+ on('defaults',()=>{Object.assign(settings,defaults);experiment=0;buildPanel();restart()});on('empty',restart);
+ document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{experiment=+b.dataset.try;Object.assign(settings,defaults,experiments[experiment][1]);const top=panel.scrollTop;buildPanel();panel.scrollTop=top;playing=true;restart();if(focus<0&&$('view').value==='default')fit()});showResult();
  }
  if(mode===4){
- $('kind').value=chartKind;$('kind').onchange=e=>{chartKind=e.target.value;dirty=true};on('export',exportCycle);$('trial').onsubmit=e=>{
+ $('study').value=studyKey;$('study').onchange=e=>{studyKey=e.target.value;study()};study();$('kind').value=chartKind;$('kind').onchange=e=>{chartKind=e.target.value;dirty=true};on('export',exportCycle);$('trial').onsubmit=e=>{
  e.preventDefault();const m=solve(settings,cycles),count=+$('count').value,vol=+$('vol').value;
  trials.push({...settings,count,vol,expected:m.dose*count,error:(vol/(m.dose*count)-1)*100});
  $('vol').value='';showTrials()
@@ -226,10 +244,23 @@ function buildPanel(){
  for(let id of ['cx','cq'])$(id).onclick=e=>{const r=$(id).getBoundingClientRect();seek(clamp(((e.clientX-r.left)/r.width*320-35)/270))};
  }
 }
+function showResult(){
+ put('lpm',vals(solve(settings,0).mean*.06,2));put('verdict',explain(settings)+(experiment>=0?' '+experiments[experiment][2]:''));
+ document.querySelectorAll('[data-try]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.try===experiment));
+}
+let studyKey='mass';
+function study(){
+ const [key,,min,max,,unit]=inputs.find(q=>q[0]===studyKey),pts=Array.from({length:25},(_,i)=>{const v=min+(max-min)*i/24;return [v,meanFlow({...settings,[key]:v})]});
+ const now=meanFlow(settings),peak=Math.max(.2,now,...pts.map(p=>p[1]))*1.08,x=v=>35+270*(v-min)/(max-min),y=q=>98-82*q/peak;
+ const text=(x,v,s,align='middle')=>'<text x="'+x+'" y="'+v+'" font-family="Menlo, monospace" font-size="11.5" fill="#a9bacb" text-anchor="'+align+'">'+s+'</text>';
+ let a='';for(let i=0;i<=2;i++)a+='<path d="M35 '+(16+i*41)+'H305" stroke="#30404d"/>'+text(30,20+i*41,(peak*(1-i/2)).toFixed(1),'end');
+ for(const f of [0,.5,1])a+=text(x(min+(max-min)*f),117,+(min+(max-min)*f).toFixed(1)+(f===1?' '+unit:''),f===1?'end':'middle');
+ $('cs').innerHTML=a+'<path d="'+pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('')+'" stroke="#60dfce" fill="none" stroke-width="2.5"/><circle cx="'+x(settings[key])+'" cy="'+y(now)+'" r="5" fill="#ffb66d" stroke="#142633" stroke-width="1.5"/>'
+}
 function showTrials(){
- $('trials').innerHTML=trials.map((t,i)=>'<div class="eq"><div class="spread"><strong>Trial '+(i+1)+'</strong><button class="ghost" data-drop="'+i+'" aria-label="Remove trial '+(i+1)+'">Remove</button></div><p>'+t.height+' mm wave · '+t.period+' s · '+t.bore+' mm bore · '+t.eff+'%</p>'+readText('Measured in '+t.count+' cycles',t.vol+' mL')+readText('Predicted',vals(t.expected,2)+' mL')+readText('Deviation',vals(t.error,2)+'%')+'</div>').join('')+(trials.length?'<button id="trialsCSV" class="wide secondary">'+icon('Download',16)+'Export trials CSV</button>':'');
+ $('trials').innerHTML=trials.map((t,i)=>'<div class="eq"><div class="spread"><strong>Trial '+(i+1)+'</strong><button class="ghost" data-drop="'+i+'" aria-label="Remove trial '+(i+1)+'">Remove</button></div><p>'+t.height+' mm wave · '+t.period+' s · '+t.bore+' mm bore · '+t.mass+' g · '+t.lift+' mm lift · '+t.eff+'%</p>'+readText('Measured in '+t.count+' cycles',t.vol+' mL')+readText('Predicted',vals(t.expected,2)+' mL')+readText('Deviation',vals(t.error,2)+'%')+'</div>').join('')+(trials.length?'<button id="trialsCSV" class="wide secondary">'+icon('Download',16)+'Export trials CSV</button>':'');
  document.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{trials.splice(+b.dataset.drop,1);showTrials()});
- if(trials.length)on('trialsCSV',()=>csv('trials',[['height_mm','period_s','bore_mm','volumetric_efficiency_pct','cycles','measured_ml','predicted_ml','relative_error_pct'],...trials.map(t=>[t.height,t.period,t.bore,t.eff,t.count,t.vol,t.expected,t.error])]))
+ if(trials.length)on('trialsCSV',()=>csv('trials',[['height_mm','period_s','bore_mm','volumetric_efficiency_pct','cycles','measured_ml','predicted_ml','relative_error_pct','moving_mass_g','friction_N','lift_mm'],...trials.map(t=>[t.height,t.period,t.bore,t.eff,t.count,t.vol,t.expected,t.error,t.mass,t.friction,t.lift])]))
 }
 function readText(k,v){return '<div class="spread read"><span>'+k+'</span><b>'+v+'</b></div>'}
 function csv(name,rows){
@@ -237,15 +268,15 @@ function csv(name,rows){
  link.href=url;link.download='Project-32-'+name+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
 function exportCycle(){
- let rows=[['time_s','phase','stroke','displacement_mm','velocity_mm_s','flow_ml_s','delivered_ml','height_mm','period_s','bore_mm','volumetric_efficiency_pct','static_lift_pa','delivery_load_N']];
+ let rows=[['time_s','phase','stroke','displacement_mm','velocity_mm_s','flow_ml_s','delivered_ml','height_mm','period_s','bore_mm','volumetric_efficiency_pct','static_lift_pa','delivery_load_N','wave_mm','buoyancy_N','weight_N','water_force_N','friction_N','moving_mass_g','lift_mm']];
  for(let i=0;i<=200;i++){
- const u=i/200,m=solve(settings,u);rows.push([vals(u*settings.period,5),u,m.state,vals(m.x*1000,5),vals(m.v*1000,5),vals(m.flow,5),vals(m.collected,5),settings.height,settings.period,settings.bore,settings.eff,m.pressure,m.load])
+ const u=i/200,m=solve(settings,u);rows.push([vals(u*settings.period,5),u,m.state,vals(m.x*1000,5),vals(m.v*1000,5),vals(m.flow,5),vals(m.collected,5),settings.height,settings.period,settings.bore,settings.eff,m.pressure,m.load,vals(m.wave*1000,5),vals(m.buoyancy,5),vals(m.weight,5),vals(m.water,5),vals(m.friction,5),settings.mass,settings.lift])
  }csv('model-cycle',rows)
 }
 function chart(q,m){
- const vol=!q&&chartKind==='vol',vel=!q&&chartKind==='v',scale=q?m.peak:vol?m.dose:vel?m.velocity*1000:m.A*1000,themeColor=q?'#ffb66d':'#60dfce';
- const y=u=>q?98-82*Math.max(0,-sin(TAU*u)):vol?98-82*(u<=.5?0:(1+cos(TAU*u))/2):vel?57-41*sin(TAU*u):57+41*cos(TAU*u);
- let a='<rect x="170" y="16" width="135" height="82" fill="#ffb66d0a"/>';
+ const vol=!q&&chartKind==='vol',vel=!q&&chartKind==='v',pos=!q&&!vol&&!vel,c=motion(settings),scale=Math.max(1e-6,q?m.peak:vol?m.dose:vel?m.velocity*1000:Math.max(m.A,c.top,-c.bottom)*1000),themeColor=q?'#ffb66d':'#60dfce';
+ const at=u=>solve(settings,Math.min(u,.999999)),y=u=>{const s=at(u);return q?98-82*s.flow/scale:vol?98-82*s.collected/scale:57-41*(vel?s.v:s.x)*1000/scale};
+ let a='';for(let i=0;i<90;i++)if(at((i+.5)/90).down)a+='<rect x="'+(35+3*i)+'" y="16" width="3.05" height="82" fill="#ffb66d12"/>';
  const text=(x,v,s,align='middle')=>'<text x="'+x+'" y="'+v+'" font-family="Menlo, monospace" font-size="11.5" fill="#a9bacb" text-anchor="'+align+'">'+s+'</text>';
  for(let k=0;k<=4;k++){
  const x=35+67.5*k;
@@ -260,14 +291,15 @@ function chart(q,m){
  let d='';for(let i=0;i<=140;i++)d+=(i?'L':'M')+(35+270*i/140).toFixed(1)+' '+y(i/140).toFixed(2);
  const x=35+270*m.phase;
  a+='<path d="'+d+'" stroke="'+themeColor+'" fill="none" stroke-width="2.5"/><path d="M'+x+' 12V98" stroke="#abb7c1" stroke-dasharray="3 3"/><circle cx="'+x+'" cy="'+y(m.phase)+'" r="4.5" fill="'+themeColor+'" stroke="#142633" stroke-width="1.5"/>';
+ if(pos){let w='';for(let i=0;i<=70;i++)w+=(i?'L':'M')+(35+270*i/70).toFixed(1)+' '+(57-41*at(i/70).wave*1000/scale).toFixed(2);a+='<path d="'+w+'" stroke="#8fc3ff" fill="none" stroke-width="1.5" stroke-dasharray="4 3"/>'+text(303,12,'dashed: wave','end')}
  $(q?'cq':'cx').innerHTML=a
 }
 function metrics(){
- const arr=mode===1?[['Parts',''],['Separation','%'],['Tank length','mm'],['Bore','mm']]:[['Wave height','mm'],['Period','s'],['Piston travel','mm'],['Mean flow','mL/s']];
+ const arr=mode===1?[['Parts',''],['Separation','%'],['Tank length','mm'],['Bore','mm']]:[['Wave height','mm'],['Period','s'],['Piston stroke','mm'],['Mean flow','L/min']];
  $('metrics').innerHTML=arr.map(([n,u],i)=>'<div><label>'+n+'</label><strong id="v'+i+'"></strong><small>'+u+'</small></div>').join('')
 }
 function update(m){
- const nums=mode===1?['09',Math.round(amount*100),'660',settings.bore]:[settings.height,vals(settings.period),vals((m.x+m.A)*1000),vals(m.mean,2)];
+ const nums=mode===1?['09',Math.round(amount*100),'660',settings.bore]:[settings.height,vals(settings.period),vals(m.stroke*1000),vals(m.mean*.06,2)];
  nums.forEach((n,i)=>put('v'+i,n));
  put('stroke',mode===1?'Exploded':m.state);$('marker').classList.toggle('delivery',mode!==1&&m.down);
  if(mode===1){put('timelabel','Separation');put('time',Math.round(amount*100)+'%')}
@@ -278,11 +310,15 @@ function update(m){
  put('completed',Math.floor(cycles));put('currentFlow',vals(m.flow,2)+' mL/s');put('waterTotal',vals(m.collected,1)+' mL');
  }
  if(mode===3){
- put('strokeText',m.up?'Buoyancy lifts the float. The chamber expands and water enters through the inlet.':m.down?'The descending float pushes the piston down. The inlet closes and the outlet opens.':'Velocity is zero as the piston changes direction. Both valves are seated.');
- put('xp',vals(m.x*1000,2)+' mm');put('vp',vals(m.v*1000,2)+' mm/s');put('qp',vals(m.flow,2)+' mL/s');put('dp',vals(m.pressure/1000,3)+' kPa');put('force',vals(m.load,3)+' N');put('fb','')
+ put('strokeText',m.up?'Buoyancy lifts the float. The chamber expands and water enters through the inlet.':m.down?'The float’s weight pushes the piston down. The inlet closes, the outlet opens and water rises to the cup.':'The forces balance, so the piston waits. Both valves are closed until the wave changes the force enough.');
+ const dir=f=>Math.abs(f)<.005?'':f>0?' ↑':' ↓';
+ [m.buoyancy,-m.weight,m.water,m.friction].forEach((f,i)=>{put('f'+i,vals(Math.abs(f),2)+' N'+dir(f));$('b'+i).style.width=Math.min(100,Math.abs(f)/7.7*100)+'%';$('b'+i).className=f>0?'':'low'});
+ put('fnet',vals(Math.abs(m.net),2)+' N'+dir(m.net));put('need',vals(m.load+settings.friction,2)+' N');put('fbmax',vals(RHO*GRAV*FLOAT_AREA*FLOAT_HEIGHT,2)+' N');
+ put('xp',vals(m.x*1000,1)+' mm');put('vp',vals(m.v*1000,1)+' mm/s');put('qp',vals(m.flow,1)+' mL/s');put('dp',vals(m.pressure/1000,3)+' kPa');put('force',vals(m.load,2)+' N');
+ const c=motion(settings);put('liftWork',vals(c.work*1000,1)+' mJ');put('lost',vals(c.lost*1000,1)+' mJ');put('check',vals(m.pressure*c.ideal/1000,1)+' mJ')
  }
  if(mode===4){
- put('xChart',chartKind==='vol'?vals(solve(settings,m.phase).collected,2)+' mL':chartKind==='v'?vals(m.v*1000,2)+' mm/s':vals(m.x*1000,2)+' mm');$('cx').setAttribute('aria-label',$('kind').selectedOptions[0].textContent+' over one wave period');put('qChart',vals(m.flow,2)+' mL/s');chart(false,m);chart(true,m);put('sv',vals(m.swept,2)+' mL');put('dv',vals(m.dose,2)+' mL');put('mf',vals(m.mean,2)+' mL/s');put('hp',vals(m.power,2)+' mW')
+ put('xChart',chartKind==='vol'?vals(solve(settings,m.phase).collected,2)+' mL':chartKind==='v'?vals(m.v*1000,2)+' mm/s':vals(m.x*1000,2)+' mm');$('cx').setAttribute('aria-label',$('kind').selectedOptions[0].textContent+' over one wave period');put('qChart',vals(m.flow,2)+' mL/s');chart(false,m);chart(true,m);put('st',vals(m.stroke*1000,1)+' mm');put('sv',vals(m.swept,2)+' mL');put('dv',vals(m.dose,2)+' mL');put('mf',vals(m.mean,2)+' mL/s');put('hp',vals(m.power,2)+' mW')
  }
 }
 let separating=false;
@@ -294,12 +330,12 @@ function syncPlay(){
 function restart(){cycles=0;dirty=true;syncPlay()}
 function seek(u){
  if(mode===1){separating=false;amount=targetAmount=u;if(focus>=0)fit(true)}
- else{playing=false;cycles=Math.min(Math.floor(cycles)+Math.min(.999999,u),fullAt(solve(settings,0).dose))}
+ else{playing=false;cycles=Math.min(Math.floor(cycles)+Math.min(.999999,u),fullAt(settings))}
  syncPlay();dirty=true
 }
 function play(){
  if(mode===1){if(separating)separating=false;else{separating=true;targetAmount=amount>.5?0:1;if(focus<0)resetCam()}}
- else{if(!playing&&solve(settings,cycles).collected>=499.9999)cycles=0;playing=!playing}
+ else{if(!playing&&solve(settings,cycles).collected>=499.99)cycles=0;playing=!playing}
  syncPlay();dirty=true
 }
 function setMode(i){
@@ -332,7 +368,7 @@ function animate(now){
  const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
  if(playing&&!document.hidden){
  cycles+=dt*Number($('rate').value)/settings.period;
- const limit=fullAt(solve(settings,0).dose);
+ const limit=fullAt(settings);
  if(cycles>=limit){cycles=limit;playing=false;syncPlay();status('500 mL collected. Press play for a new run.')}
  dirty=true
  }

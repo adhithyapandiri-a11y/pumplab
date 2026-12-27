@@ -10,7 +10,7 @@ try{
  if(errors.length)throw Error(errors[0]);
  const click=async s=>{await page.click(s)},mode=async i=>click('[data-mode="'+i+'"]'),slide=async(sel,n)=>page.$eval(sel,(e,n)=>{e.value=n;e.dispatchEvent(new Event('input'))},n);
  await mode(1);await snap('explode',2800);
- await mode(2);await snap('sim',1600);await click('#play');await slide('#period',2.5);await slide('#bore',22);await slide('#height',25);await slide('#progress',720);
+ await mode(2);await snap('sim',1600);await click('#play');await slide('#period',2.5);await slide('#bore',22);await slide('#height',30);await slide('#progress',720);
  await mode(3);await snap('physics',1500);
  await mode(4);await snap('analysis',1500);
  await page.type('#vol','42');await click('#trial button');await wait(200);console.log(await page.$eval('#trials',b=>b.innerText));
