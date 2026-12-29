@@ -1,5 +1,7 @@
 # Project 32 · Wave-driven piston pump
 
+![Project 32 poster, Pumped by the Waves: labelled pump, four steps of how it works, free body diagrams and simulated flow graph](poster.png)
+
 Run `npm ci` and `npm run build`, then open `index.html` in a WebGL 2 browser. It includes its scripts, 3D geometry, fonts and icons and runs offline. Vercel serves the same build from `dist/index.html`. No local server is required.
 
 ## Controls
