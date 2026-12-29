@@ -1,24 +1,127 @@
 # Project 32 · Wave-driven piston pump
 
-![Project 32 poster, Pumped by the Waves: labelled pump, four steps of how it works, free body diagrams and simulated flow graph](poster.png)
+**A pump that lifts water using waves, with no motor.** This is our Applied Physics project at NST × S-VYASA, Bangalore: a 3D simulation where you can change the waves and the pump, and see what the physics does.
 
-Run `npm ci` and `npm run build`, then open `index.html` in a WebGL 2 browser. It includes its scripts, 3D geometry, fonts and icons and runs offline. Vercel serves the same build from `dist/index.html`. No local server is required.
+### [▶ Open the live simulation](https://pumplab-three.vercel.app)
 
-## Controls
-- Choose a mode or press 1–5. Space toggles playback when a button or input does not have focus.
-- Orbit with drag, zoom with scroll or pinch, and reset the view with the frame icon. The sun toggles the light CAD view. The book opens the assumptions.
-- Assembly and Exploded view let you select, focus and isolate nine groups. Exploded view suppresses water and uses the playback bar for separation.
-- Simulation lets you edit wave height, period, moving mass, bore, lift, friction and volumetric efficiency, or load one of six experiments. Changing a value resets the run. The system pauses at the 500 mL limit.
-- Physics shows the live size of each force, Newton's second law for both strokes, the piston load and the energy per wave.
-- Analysis lets you inspect displacement, velocity, delivered volume during a cycle and outlet flow, and plot mean flow against any setting. Click a graph to move the model to that phase. Export cycle samples or add measured volumes and export your trials. Trials are held in memory only. A new run does not delete them.
+![Project 32 poster: labelled pump, four steps of how it works, free body diagrams and a graph of simulated flow](poster.png)
 
-## Model
-The wave prescribes only the water level at the float. The float's motion is solved from its forces: buoyancy, weight mg, water load ρgHS on delivery, friction, water drag, hose and valve losses, and the inertia of the float and the moving water. On delivery, mg − Fb − ρgHS − f − (losses and drag) = ma. `integrate` in `equations.js` steps this for several waves and keeps one settled cycle, which `solve` interpolates. Flow is Q = ηᵥ S max(0, −v).
+## How it works
 
-`npm test` checks conservation of volume and energy, valve timing, the flow integral and agreement with a separate Python model of the same pump. Friction, drag, added mass and efficiency are estimates. The model does not solve free-surface fluid dynamics. The 3D assembly is illustrative, not a fabrication drawing. See Model notes in the app.
+1. **The wave rises.** Buoyancy lifts the float and the piston. Pressure in the barrel drops, the inlet valve opens and water enters.
+2. **The wave falls.** The weight of the float pushes the piston down. The inlet valve shuts, the outlet valve opens and water goes up to the cup.
 
-## Source
-- Edit `model.js` for geometry and `equations.js` for the numerical relationships.
-- Edit `app.js`, `shell.html` and `design.css` for controls and appearance.
-- Use `npm ci`, then `npm run build` and `npm test`. A local build also refreshes the standalone Project-32-PumpLab.html copy when present in the parent directory. The browser checks in `qa.cjs` and `export-test.cjs` use Puppeteer Core with the Chrome binary specified by CHROME32.
-- Three.js, Inter and Lucide licensing notices are embedded in the HTML.
+> Buoyancy lifts it. Weight pumps it.
+
+The two one-way valves make sure water only moves from the tank to the cup.
+
+## The physics
+
+The app doesn't play a fixed animation. It solves Newton's second law for the float in very small time steps.
+
+**Float falling, water delivered**
+
+```math
+mg - F_b - \rho g H A - f = ma
+```
+
+**Float rising, water drawn in**
+
+```math
+F_b - mg - f = ma
+```
+
+Here $m$ is the moving mass, $F_b$ is buoyancy, $H$ is the lift height, $A$ is the piston area and $f$ is friction. The code also includes water drag, hose and valve losses, and the inertia of the moving water.
+
+| Our design | Value |
+| --- | --- |
+| Moving mass | 350 g (weight 3.43 N) |
+| Water load $\rho g H A$ | 1.13 N |
+| Friction (estimated) | 0.50 N |
+| Piston bore | 32.4 mm |
+| Lift | 140 mm |
+| Waves | 50 mm high, one every 1.1 s |
+
+The weight of 3.43 N is about twice the 1.63 N needed to beat the water load and friction, so the pump delivers water.
+
+## What we found
+
+These are simulated results. Each experiment changes one thing from the normal pump, and all six are in the **Simulation** tab.
+
+| Experiment | Change | Piston stroke | Flow |
+| --- | --- | ---: | ---: |
+| Normal pump | none | 38.6 mm | **1.39 L/min** |
+| Faster waves | one every 0.8 s | 29.8 mm | 1.47 L/min |
+| Cup too high | 250 mm lift | 26.2 mm | 0.94 L/min |
+| Bigger piston | 45 mm bore | 9.8 mm | 0.68 L/min |
+| Float too light | 100 g | 5.1 mm | 0.18 L/min |
+| Tiny waves | 12 mm high | 0 mm | 0.00 L/min |
+
+**A bigger piston doesn't always pump more.** It holds more water, but it also has a bigger load, so its stroke gets shorter. About 32 mm works best for our pump.
+
+## Using the app
+
+[![PumpLab showing the 3D pump with its parts labelled](preview.jpg)](https://pumplab-three.vercel.app)
+
+| Tab | What you can do |
+| --- | --- |
+| **1 Assembly** | Look at the nine parts and select any one |
+| **2 Exploded view** | Pull the pump apart |
+| **3 Simulation** | Change the wave, float, piston, lift and friction, or run an experiment |
+| **4 Physics** | See the live size of each force, the equations and the energy per wave |
+| **5 Analysis** | Read the graphs, export data as CSV and compare with your own measurements |
+
+Press `1` to `5` to change tabs and `Space` to play or pause. Drag to turn the model and scroll to zoom.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) and a browser with WebGL 2.
+
+```bash
+git clone https://github.com/adhithyapandiri-a11y/pumplab.git
+cd pumplab
+npm ci
+npm run build
+```
+
+Then open `index.html`. It works offline and needs no server.
+
+To check the physics, run:
+
+```bash
+npm test
+```
+
+This tests 108 combinations of settings for conservation of volume and energy, valve timing and flow, and compares the results with a separate Python model.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `equations.js` | The physics: forces, motion and flow |
+| `model.js` | The 3D pump, tank and water |
+| `app.js` | Controls, graphs and experiments |
+| `shell.html`, `design.css` | Page layout and style |
+| `test.cjs` | Physics tests |
+| `build.cjs` | Builds the single-file app |
+
+Vercel runs the tests and builds the app from this repository.
+
+## Limits
+
+- The results come from a simulation. We haven't measured them on a real pump.
+- Friction, water drag, added mass and the 20% loss to leaks are estimates.
+- The wave height is set at the float. The app doesn't solve the full motion of the water in the tank.
+- The 3D model shows how the pump works. It isn't a drawing to build from.
+
+## Team Timeless
+
+- Venkata Vishaleswar Reddy Kandula
+- Sujal Jangde
+- Adhithya Pandiri
+
+## Reference
+
+Fraenkel, P. L. (1986). [*Water Lifting Devices*](https://www.fao.org/4/ah810e/AH810E00.htm). FAO Irrigation and Drainage Paper 43.
+
+Built with [Three.js](https://threejs.org), [Inter](https://rsms.me/inter/) and [Lucide](https://lucide.dev).
