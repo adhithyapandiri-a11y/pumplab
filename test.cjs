@@ -1,4 +1,4 @@
-const {solve,fullAt,motion,integrate,explain}=require('./equations.js'),assert=require('node:assert/strict');
+const {solve,moments,fullAt,motion,integrate,explain}=require('./equations.js'),assert=require('node:assert/strict');
 function near(a,b,tol=1e-8,name=''){assert.ok(Math.abs(a-b)<=tol,name+' '+a+' != '+b)}
 const base={height:50,period:1.1,bore:32.4,eff:80,mass:350,friction:.5,lift:140};
 let cases=0;
@@ -13,6 +13,9 @@ for(const height of [10,30,50])for(const period of [.8,1.1,2,4])for(const bore o
  let sum=0,last=0;
  for(let i=0;i<=1200;i++){const s=solve(p,i/1200);assert(!(s.up&&s.down));assert(s.collected>=last-1e-9);last=s.collected;if(i<1200)sum+=s.flow*period/1200}
  near(sum,m.dose,Math.max(.02,m.dose*.01),'flow integral');near(solve(p,1).collected,m.dose,1e-6);
+ // The five forces on the float add up to the net force, which is zero at top speed unless a stop is hit.
+ for(let i=0;i<20;i++){const s=solve(p,i/20);near(s.net,s.buoyancy-s.weight+s.water+s.friction+s.drag,1e-9,'net force')}
+ const at=moments(p);assert(at.every((v,i)=>!i||v>=at[i-1])&&at[3]<at[0]+1+1e-9,'moments in order');
  const full=fullAt(p);if(full<Infinity)near(solve(p,full).collected,500,1e-3);
  cases++;
 }

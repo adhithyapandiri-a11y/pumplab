@@ -18,19 +18,20 @@
 <canvas id="model" tabindex="0" aria-label="Wave-driven pump in 3D. Drag to orbit, scroll to zoom. Use arrow keys to rotate."></canvas>
 <svg id="overlay" aria-hidden="true"></svg>
 <div id="pins"></div>
-<div class="tools"><label for="view" class="controlname">View</label><select id="view" aria-label="Camera angle"><option value="default">Perspective</option><option value="front">Front view</option><option value="top">Top view</option><option value="side">Side view</option><option value="pump">Pump detail</option><option value="custom" disabled>Custom view</option></select>
+<div class="tools"><label for="view" class="controlname">View</label><select id="view" aria-label="Camera angle"><option value="default">Perspective</option><option value="front">Front view</option><option value="top">Top view</option><option value="side">Side view</option><option value="pump">Pump detail</option><option value="valves">Valve detail</option><option value="custom" disabled>Custom view</option></select>
 <button id="labels" data-ico="Tags" title="Toggle annotations" aria-label="Toggle annotations" aria-pressed="true"></button>
 <button id="theme" data-ico="Sun" aria-label="Switch to light CAD view" title="Switch to light CAD view"></button></div>
 <div class="zoom"><button id="in" data-ico="Plus" title="Zoom in" aria-label="Zoom in"></button><button id="out" data-ico="Minus" title="Zoom out" aria-label="Zoom out"></button><button id="home" data-ico="Scan" title="Fit model" aria-label="Fit model"></button></div>
 <svg id="axis" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"></svg>
 <div id="hint">Drag to orbit <i></i> Scroll to zoom</div>
+<div id="story" role="status" hidden><div><span id="storyStep"></span><strong id="storyTitle"></strong><p id="storyCopy"></p></div><div class="storyKeys"><button id="storyBack" class="secondary">Back</button><button id="storyNext" class="primary">Next</button><button id="storyClose" data-ico="X" title="Close" aria-label="Close explanation"></button></div></div>
 <div id="marker"><b></b><span id="stroke">Suction</span></div>
 </div>
 <div id="transport">
 <button id="play" aria-label="Play simulation" title="Play simulation"></button>
 <button id="zero" data-ico="RotateCcw" aria-label="Restart run" title="Restart run"></button>
 <div class="track"><div><label id="timelabel" for="progress"></label><span id="time"></span></div><input type="range" min="0" max="1000" value="0" id="progress" aria-label="Cycle position"></div>
-<div id="clockSet"><label for="rate" class="controlname">Speed</label><select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<div id="clockSet"><label for="rate" class="controlname">Speed</label><select id="rate" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
 <div id="metrics"></div>
 </section>
@@ -38,7 +39,7 @@
 </main>
 <dialog id="notes"><div class="spread"><h2>Model notes</h2><button aria-label="Close notes" data-ico="X" id="dismiss"></button></div>
 <h3>How to use this lab</h3>
-<p>Choose a mode or use keys 1–5. Drag to orbit, pinch or scroll to zoom, and use the camera menu to frame the pump. Space plays or pauses. Drag the timeline to inspect any point in a stroke.</p>
+<p>Choose a mode or use keys 1–5. Drag to orbit, pinch or scroll to zoom, and use the camera menu to frame the pump. Space plays or pauses. Drag the timeline to inspect any point in a stroke. In Physics, <strong>Explain one wave</strong> stops at four key moments.</p>
 <h3>What the model solves</h3>
 <p>The wave moves up and down with crest-to-trough height H and period T, measured at the float. The app then solves the float’s motion from its forces with Newton’s second law, in small time steps. The forces are buoyancy, weight, water pressure on the piston, friction, water drag, and resistance in the 12 mm hose and valves. The moving water in the hose adds inertia.</p>
 <p>The piston therefore moves less than the wave and lags behind it. After a few waves the motion repeats, and that settled cycle is what you see.</p>
