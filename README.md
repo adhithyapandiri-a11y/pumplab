@@ -67,7 +67,7 @@ These are simulated results. Each experiment changes one thing from the normal p
 | --- | --- |
 | **1 Assembly** | Look at the nine parts and select any one |
 | **2 Exploded view** | Pull the pump apart |
-| **3 Simulation** | Change the wave, float, piston, lift and friction, or run an experiment |
+| **3 Simulation** | Change the wave, float, piston, lift and friction, or run an experiment. Each one shows why it happens, its downside and how to fix it |
 | **4 Physics** | See every force as an arrow on the pump, the equations and the energy per wave. **Explain one wave** plays in slow motion and stops at four key moments |
 | **5 Analysis** | Read the graphs, export data as CSV and compare with your own measurements |
 

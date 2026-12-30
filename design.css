@@ -89,7 +89,7 @@ em{color:#8ba8b2}
 @media(max-width:365px){header{padding:9px 6px 0}.actions{gap:0}.identity svg{width:21px}#transport{padding-inline:7px}.track #time{font-size:9px}.track label{font-size:9px}#work #marker{font-size:8px;right:6px;gap:6px}.tools select{max-width:93px}.tools button{min-width:42px}}
 @media(max-height:700px) and (min-width:901px){#metrics{padding:10px 8px}#transport{padding:8px 15px}.tools{top:11px}#marker{top:24px}#axis{width:68px;height:68px;bottom:6px;left:8px}#hint{bottom:5px}}
 
-.result strong{font-size:38px;font-weight:540;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}.result small{color:var(--muted);margin-left:9px;font-size:13px}.result p{margin-top:6px;color:#cbd7e3;min-height:6.4em}
+.result strong{font-size:38px;font-weight:540;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}.result small{color:var(--muted);margin-left:9px;font-size:13px}.result p{margin-top:6px;color:#cbd7e3;}
 .tries{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .force i{display:block;height:4px;border-radius:4px;background:#263340;margin-bottom:7px}.force u{display:block;height:100%;border-radius:4px;background:var(--accent)}.force u.low{background:var(--amber)}
 .eq strong{font-size:18px}#study{font-size:13px;min-height:34px;max-width:170px}
@@ -102,3 +102,7 @@ em{color:#8ba8b2}
 #story.moving #storyCopy{opacity:.55}.storyKeys{display:flex;gap:7px;align-items:center}#storyClose{padding:0 6px}
 @media(max-width:900px){#story{width:calc(100% - 20px);bottom:8px;padding:10px 12px;gap:10px}#storyCopy{font-size:12.5px}}
 #marker{background:#0e1721d9;border-radius:6px;padding:6px 10px;top:24px;right:20px}
+
+.reason{margin-top:14px;padding:14px;border:1px solid #2c3b49;border-radius:9px;background:#111c26}.reason strong{font-size:15px}.reason h4{font-size:12.5px;font-weight:600;color:var(--accent);margin:12px 0 3px}.reason p{font-size:13px;line-height:1.5}
+.reason table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.reason th{text-align:left;font-weight:400;color:#a9b8c6;padding:5px 0}.reason td,.reason th[scope=col]{text-align:right}.reason tr+tr{border-top:1px solid #22303c}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}.tag.good{background:#5ee2cf26;color:#6fe8d6}.tag.mixed{background:#ffc46b26;color:#ffcb80}.tag.bad{background:#ff7b6b26;color:#ff9c8f}

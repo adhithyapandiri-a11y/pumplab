@@ -195,14 +195,44 @@ function details(){
 const inputs=[
  ['height','Wave height',5,50,1,'mm'],['period','Wave period',.7,6,.1,'s'],['mass','Moving mass (float and piston)',50,600,10,'g'],['bore','Piston diameter',16,45,.2,'mm'],['lift','Lift height',120,250,5,'mm'],['friction','Friction',0,2,.1,'N'],['eff','Volumetric efficiency',50,100,1,'%']
 ];
+// Each experiment: name, changed settings, why it happens, heading and text for the downside, and the fix.
 const experiments=[
- ['Normal pump',{},'Our design. The float rises and falls, and water reaches the cup on every wave.'],
- ['Faster waves',{period:.8},'About 37% more waves, but only about 6% more water. Each stroke is shorter because the float has less time to move.'],
- ['Tiny waves',{height:12},'The float cannot build enough force to beat the load and friction, so nothing is pumped.'],
- ['Float too light',{mass:100},'Buoyancy lifts it easily, but weight pushes the water up. This float has too little.'],
- ['Cup too high',{lift:250},'More height means more pressure (ρgH) on the piston, so the stroke is shorter.'],
- ['Bigger piston',{bore:45},'Almost twice the area means almost twice the load (ρgHA). The flow falls by about half.']
+ ['Normal pump',{},
+  'The 50 mm wave lifts the float, and its weight (3.43 N) is about twice what is needed to push the water up (1.63 N).',
+  'Why it is a good design','There is enough spare force to beat the remaining buoyancy and the resistance in the pipe. The 32 mm piston gives close to the most water.',
+  'The valve openings are small, so wider valves are the first thing to improve.'],
+ ['Faster waves',{period:.8},
+  'There are 75 waves a minute instead of 55. But the float has less time to move, so each stroke is shorter.',
+  'What is the catch','You get only a little more water for 37% more strokes, so the seals and valves wear faster. The tank’s natural sloshing time is 1.1 s, so the paddle must also work harder to keep 50 mm waves at 0.8 s. The simulation does not count that extra work.',
+  'Stay near 1.1 s, where the tank helps to build the wave.'],
+ ['Tiny waves',{height:12},
+  'The water level must change by about 15 mm before the forces are big enough to reverse the piston. This wave is only 12 mm high.',
+  'Why it is bad','The piston never moves, so no water is pumped at all.',
+  'Use bigger waves, or a wider float that gains buoyancy faster.'],
+ ['Float too light',{mass:100},
+  'Buoyancy only lifts the float. Its weight pushes the water up, and this float weighs 0.98 N when 1.63 N is needed.',
+  'Why it is bad','The weight cannot push the piston down on its own. Only the pull of the falling wave moves it a little, so the stroke is tiny.',
+  'Add ballast. Our 350 g float has about twice the weight it needs.'],
+ ['Cup too high',{lift:250},
+  'Taller water presses back harder on the piston (ρgH). The water load rises from 1.13 N to 2.02 N.',
+  'Why it is bad','More of the weight is used just to hold the water up, so less is left to move it. The stroke gets shorter and less water reaches the cup.',
+  'Lower the cup, or use a heavier float or a smaller piston.'],
+ ['Bigger piston',{bore:45},
+  'The piston has almost twice the area, so the water load (ρgHA) also almost doubles, from 1.13 N to 2.18 N.',
+  'Why it is bad','The float struggles against the bigger load, so the stroke falls to about a quarter. The wider piston cannot make up for that.',
+  'Use a piston of about 32 mm, or a heavier float with a wide piston.']
 ];
+// Compare the chosen experiment with the normal pump.
+function showReason(){
+ const box=$('reason');if(!box)return;
+ box.hidden=experiment<0;if(experiment<0)return;
+ const [name,change,why,heading,downside,fix]=experiments[experiment],m=solve({...defaults,...change},0),n=solve(defaults,0),gain=Math.round((m.mean/n.mean-1)*100);
+ const tag=!experiment?['good','Our design']:m.mean<.01?['bad','No water']:gain>0?['mixed',gain+'% more water']:['bad',-gain+'% less water'];
+ const row=(label,k,unit,d)=>'<tr><th scope="row">'+label+'</th>'+(experiment?'<td>'+k(n).toFixed(d)+'</td>':'')+'<td><b>'+k(m).toFixed(d)+'</b> '+unit+'</td></tr>';
+ box.innerHTML='<div class="spread"><strong>'+name+'</strong><span class="tag '+tag[0]+'">'+tag[1]+'</span></div>'+
+  '<table>'+(experiment?'<tr><th></th><th scope="col">Normal</th><th scope="col">This one</th></tr>':'')+row('Piston stroke',q=>q.stroke*1000,'mm',1)+row('Water per wave',q=>q.dose,'mL',1)+row('Flow',q=>q.mean*.06,'L/min',2)+'</table>'+
+  '<h4>Why it happens</h4><p>'+why+'</p><h4>'+heading+'</h4><p>'+downside+'</p><h4>'+(experiment?'How to fix it':'What could be better')+'</h4><p>'+fix+'</p>';
+}
 let experiment=0;
 const head=(title,desc)=>'<div class="head"><h2>'+title+'</h2><p>'+desc+'</p></div>';
 const read=(name,id)=>'<div class="spread read"><span>'+name+'</span><b id="'+id+'"></b></div>';
@@ -217,7 +247,7 @@ function buildPanel(){
  }else if(mode===2){
  h=head('Simulation','Change a value and the forces are solved again. Changes start a new run.')+
  '<div class="block result"><strong id="lpm"></strong><small>litres per minute</small><p id="verdict" role="status"></p></div>'+
- '<div class="block"><h3>Experiments</h3><div class="tries">'+experiments.map((e,i)=>'<button class="secondary" data-try="'+i+'">'+e[0]+'</button>').join('')+'</div></div>'+
+ '<div class="block"><h3>Experiments</h3><div class="tries">'+experiments.map((e,i)=>'<button class="secondary" data-try="'+i+'">'+e[0]+'</button>').join('')+'</div><div id="reason" class="reason" role="status"></div></div>'+
  '<div class="block"><div class="spread"><h3>Parameters</h3><button class="ghost" id="defaults">Reset values</button></div>'+
  inputs.map(([key,name,min,max,step,unit])=>'<label class="param"><span class="spread">'+name+'<output id="'+key+'Out">'+settings[key]+' '+unit+'</output></span><input id="'+key+'" aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+settings[key]+'"></label>').join('')+'</div>'+
  section('Valve states',read('Inlet valve','ivalve')+read('Outlet valve','ovalve')+read('Instantaneous flow','currentFlow'))+
@@ -258,7 +288,7 @@ function buildPanel(){
  }
 }
 function showResult(){
- put('lpm',vals(solve(settings,0).mean*.06,2));put('verdict',explain(settings)+(experiment>=0?' '+experiments[experiment][2]:''));
+ put('lpm',vals(solve(settings,0).mean*.06,2));put('verdict',explain(settings));showReason();
  document.querySelectorAll('[data-try]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.try===experiment));
 }
 let studyKey='mass';
